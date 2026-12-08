@@ -17,11 +17,11 @@ One searchable page of QA automation interview notes: Playwright, Selenium, API 
    - Playwright answers: `playwright-interview-prep.md`
    - All other notes: the files in `notes/`
 2. Change the text and click **Commit changes**.
-3. Wait about a minute. GitHub Actions rebuilds `interview-notes.html` and the live page updates by itself.
+3. Rebuild `interview-notes.html` (command below) and commit it. The live page updates about a minute later.
 
 Note format: a `*** Title ***` line or a `---->>> question` line starts a new answer card. Tab-aligned or `| pipe |` tables become real tables. In the `.md` file, each answer starts with a **bold** line.
 
-To rebuild on your own computer instead (Python 3 + `pip install markdown beautifulsoup4`):
+Rebuild (Python 3 + `pip install markdown beautifulsoup4`):
 
 ```bash
 python3 notes_to_html.py notes interview-notes.html playwright-interview-prep.md
