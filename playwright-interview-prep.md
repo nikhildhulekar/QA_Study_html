@@ -4,7 +4,25 @@
 
 Every answer below is built from your real repo, **bank-onboarding-web-automation** (checked 8 Dec 2026). Say "in my framework" often — it makes the interviewer trust the answer.
 
-**60-second intro (memorise):** I'm a Senior QA Automation Engineer with about 5.8 years in banking and fintech. At my current bank I own the UI automation for the digital onboarding journey — a Playwright + TypeScript framework that covers three digital products: CASA account opening, Credit Cards, and Auto Loan. It runs across SIT, UAT and PREPROD, in English and Arabic, on desktop browsers and mobile emulation. I built it on Page Object Model with custom Playwright fixtures, JSON-driven scenario data, Allure reporting, and CI on GitHub Actions. Alongside UI, I automate the Auto Loan backend in Java with REST Assured — the full workflow-engine flow from token to loan-origination (LOS) lead creation.
+**2-minute intro (memorise):**
+Good morning, my name is Nikhil Dhulekar. I'm from Maharashtra, India, and I'm a Senior QA Automation Engineer with over 6 years of experience in banking and fintech.
+
+Since May 2025 I've been at Abu Dhabi Commercial Bank. Before that I worked at Coforge, at Tech Mahindra on HSBC payment systems, and at Devikas Software Solutions, where my automation journey started.
+
+At ADCB, I own the UI automation for the bank's digital onboarding journey. It's a Playwright with TypeScript framework covering three digital products: CASA account opening, Credit Cards and Auto Loan. It runs across SIT, UAT and pre-production, in English and Arabic, on desktop browsers and mobile emulation. I built it on the Page Object Model with custom Playwright fixtures, JSON-driven scenario data, Allure reporting, and CI on GitHub Actions.
+
+Alongside the UI, I automate the Auto Loan backend in Java with REST Assured. That covers the full workflow-engine flow, from the auth token through eligibility and employment to lead creation in the loan origination system. I also built internal tools for test data generation and business-rule validation.
+
+What really excites me is using AI in testing.
+
+- **Every day:** I use Claude and Cursor to draft test scripts from requirements, to triage failures by reading traces and logs, and to write documentation. I still review every line, but it makes my delivery much faster.
+- **Beyond scripts:** I've also built an AI validation pipeline. It compares original and AI-generated images and videos against quality rules, using a fast model for the first pass and a stronger model for the second check, with a human approving the final result.
+
+So my core is Playwright, Selenium, REST Assured, JMeter and Gatling, SQL, Kafka and CI/CD, with AI on top to make quality engineering faster and smarter.
+
+I'm looking for a role where I can own automation at scale and help the team adopt AI in testing, and this position fits that well.
+
+**Key numbers from my framework:**
 
 | Fact | Value from your repo |
 | --- | --- |
