@@ -111,9 +111,12 @@ def main():
     folder, out, extras = sys.argv[1], sys.argv[2], sys.argv[3:]
     sections = []
     for md in extras:  # already-formatted markdown notes go first
+        # A markdown file becomes ONE section; its own ## headings become sub-headings inside it.
         title, md_sections = parse_markdown(open(md, encoding="utf-8").read())
-        group = title.split(" — ")[0]  # one sidebar entry per markdown file, its sections nested
-        sections += [dict(s, group=group) for s in md_sections]
+        items = []
+        for s in md_sections:
+            items += [f'<h3 class="sub">{html.escape(s["title"])}</h3>'] + s["items"]
+        sections.append({"title": title.split(" — ")[0], "items": items})
     files = sorted(f for f in os.listdir(folder)
                    if os.path.isfile(os.path.join(folder, f)) and not f.startswith(".") and f != "README.md")
     files.sort(key=lambda f: f != "All in One")  # the big file first
