@@ -12467,6 +12467,7 @@ function toWhatsApp(body) {
       }
       const [head, ...body] = rows;
       for (const r of body) {
+        if (n === 2) { out.push(r[1] ? `*${r[0]}*: ${r[1]}` : r[0]); continue; }  // label: value
         const vals = r.slice(1).map((v, i) => v && `\n• ${head[i + 1] ? '*' + head[i + 1] + ':* ' : ''}${v}`).join('');
         out.push(vals ? `*${r[0] || head[0]}*` + vals : r[0]);  // a row with no values is plain text
       }
