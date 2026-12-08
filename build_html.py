@@ -76,7 +76,7 @@ nav a.active {{ border-color:var(--accent); color:var(--accent); font-weight:600
 h2 {{ font-size:1.15rem; margin:28px 0 12px; color:var(--accent); }}
 .card {{ position:relative; background:var(--card); border:1px solid var(--line); border-radius:10px; padding:4px 16px; margin-bottom:12px; }}
 .card .body {{ padding-right:56px; }}
-.copy {{ position:absolute; top:10px; right:10px; font-size:.8rem; padding:4px 10px; border:1px solid var(--line); border-radius:6px; background:var(--bg); color:var(--fg); cursor:pointer; }}
+.copy {{ position:absolute; z-index:1; top:10px; right:10px; font-size:.8rem; padding:4px 10px; border:1px solid var(--line); border-radius:6px; background:var(--bg); color:var(--fg); cursor:pointer; }}
 .copy:hover {{ border-color:var(--accent); color:var(--accent); }}
 .body > p:first-child > strong:first-child {{ display:block; font-size:1.02rem; margin-bottom:4px; }}
 table {{ border-collapse:collapse; margin:8px 0; font-size:.92rem; display:block; overflow-x:auto; max-width:100%; }}
@@ -272,13 +272,7 @@ function toWhatsApp(body) {{
   }}
   return out.filter(Boolean).join('\\n\\n');
 }}
-document.querySelector('main').addEventListener('click', async e => {{
-  const btn = e.target.closest('.copy');
-  if (!btn) {{
-    const card = e.target.closest('#results .card');
-    if (card && !getSelection().toString()) card.classList.toggle('open');  // don't toggle while selecting text
-    return;
-  }}
+async function copyCard(btn) {{
   const text = toWhatsApp(btn.nextElementSibling);
   try {{ await navigator.clipboard.writeText(text); }}
   catch {{  // older browsers / blocked clipboard API
@@ -287,6 +281,26 @@ document.querySelector('main').addEventListener('click', async e => {{
   }}
   btn.textContent = 'Copied ✓';
   setTimeout(() => (btn.textContent = 'Copy'), 1500);
+}}
+const main = document.querySelector('main');
+// Copy on press, not on release: one tap works even while the phone keyboard is open
+// or the results are still refreshing (both used to swallow the first tap).
+main.addEventListener('pointerdown', e => {{
+  const btn = e.target.closest('.copy');
+  if (!btn || e.button !== 0) return;
+  e.preventDefault();  // keep focus where it is, so the page doesn't jump
+  btn.dataset.pressed = '1';
+  copyCard(btn);
+}});
+main.addEventListener('click', e => {{
+  const btn = e.target.closest('.copy');
+  if (btn) {{
+    if (btn.dataset.pressed) delete btn.dataset.pressed;  // already copied on press
+    else copyCard(btn);  // keyboard: Tab to the button + Enter/Space
+    return;
+  }}
+  const card = e.target.closest('#results .card');
+  if (card && !getSelection().toString()) card.classList.toggle('open');  // don't toggle while selecting text
 }});
 document.addEventListener('keydown', e => {{
   if (e.key === '/' && document.activeElement !== q) {{ e.preventDefault(); q.focus(); }}
