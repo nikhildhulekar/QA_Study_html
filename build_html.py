@@ -337,8 +337,7 @@ main.addEventListener('click', e => {{
   if (edit) {{
     const title = (edit.parentElement.querySelector('.body strong')?.textContent || '').trim();
     navigator.clipboard?.writeText(title).catch(() => {{}});  // so it can be found with Ctrl+F in GitHub's editor
-    if (!confirm(`Edit this answer?\\n\\n"${{title.slice(0, 120)}}"\\n\\nFile: ${{edit.dataset.where}}`)) return;
-    if (!confirm('Open GitHub to change it?\\n\\nThe question is copied: press Ctrl+F (Cmd+F) in the editor and paste it to jump to the answer. Then edit and press "Commit changes".')) return;
+    if (!confirm(`Edit this answer on GitHub?\\n\\n"${{title.slice(0, 120)}}"\\nFile: ${{edit.dataset.where}}\\n\\nThe question is copied: press Ctrl+F (Cmd+F) in the editor and paste to jump to it.`)) return;
     window.open(edit.dataset.url, '_blank');
     return;
   }}
