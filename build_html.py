@@ -94,6 +94,9 @@ h2 {{ font-size:1.15rem; margin:28px 0 12px; color:var(--accent); }}
 .card .body {{ padding-right:116px; }}
 .edit {{ position:absolute; z-index:1; top:10px; right:94px; font-size:.8rem; padding:3px 8px; border:1px solid var(--line); border-radius:6px; background:var(--bg); cursor:pointer; }}
 .edit:hover {{ border-color:var(--accent); }}
+@media (max-width: 600px) {{  /* phones: buttons get their own row on top, the answer uses the full width */
+  .card .body {{ padding-right:0; padding-top:30px; }}
+}}
 .copy {{ position:absolute; z-index:1; top:10px; right:10px; min-width:70px; text-align:center; font-size:.8rem; padding:4px 10px; border:1px solid var(--line); border-radius:6px; background:var(--bg); color:var(--fg); cursor:pointer; }}
 .copy:hover {{ border-color:var(--accent); color:var(--accent); }}
 .body > p:first-child > strong:first-child {{ display:block; font-size:1.02rem; margin-bottom:4px; }}
