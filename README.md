@@ -11,17 +11,21 @@ One searchable page of QA automation interview notes: Playwright, Selenium, API 
 - **Copy** (or press Enter for the top result) copies the answer ready for WhatsApp: `*bold*` titles, tables as `|` columns, code in ``` blocks.
 - Press `/` to jump to search, `Esc` to clear.
 
-## Rebuild after editing notes
+## Edit an answer
 
-Needs Python 3 with `pip install markdown beautifulsoup4`.
+1. On GitHub, open the file and click the pencil icon:
+   - Playwright answers: `playwright-interview-prep.md`
+   - All other notes: the files in `notes/`
+2. Change the text and click **Commit changes**.
+3. Wait about a minute. GitHub Actions rebuilds `interview-notes.html` and the live page updates by itself.
+
+Note format: a `*** Title ***` line or a `---->>> question` line starts a new answer card. Tab-aligned or `| pipe |` tables become real tables. In the `.md` file, each answer starts with a **bold** line.
+
+To rebuild on your own computer instead (Python 3 + `pip install markdown beautifulsoup4`):
 
 ```bash
-python3 notes_to_html.py <notes-folder> interview-notes.html playwright-interview-prep.md
+python3 notes_to_html.py notes interview-notes.html playwright-interview-prep.md
 ```
-
-- `notes_to_html.py`: turns plain-text notes into cards. A `*** Title ***` banner or a `---->>> question` line starts a card. Tab-aligned or `| pipe |` tables become real tables.
-- `build_html.py`: the page template: search, ranking, copy.
-- `playwright-interview-prep.md`: Playwright interview answers.
 
 ## Credits
 
