@@ -245,20 +245,30 @@ q.addEventListener('keydown', e => {{  // Enter copies the top result
 }});
 
 // Copy as WhatsApp-friendly text: *bold* titles, tables as one block per row, code in ``` blocks.
+const PHONE_WIDTH = 34;  // fixed-width characters that fit one WhatsApp line on a phone
 function toWhatsApp(body) {{
   const out = [];
   const clean = t => t.replace(/\\s+/g, ' ').trim();
   for (const el of body.children) {{
     const tag = el.tagName;
     if (tag === 'TABLE') {{
-      // Pipe table in a ``` block: WhatsApp shows it in a fixed-width font, so the columns stay lined up.
+      // Narrow table: pipe table in a ``` block (fixed-width font keeps columns lined up).
+      // Wide table: would wrap on a phone and break the columns, so each row becomes its own block.
       const rows = [...el.rows].map(r => [...r.cells].map(c => clean(c.textContent))).filter(r => r.some(Boolean));
       const n = Math.max(...rows.map(r => r.length));
       rows.forEach(r => {{ while (r.length < n) r.push(''); }});
       const w = [...Array(n)].map((_, c) => Math.max(3, ...rows.map(r => [...r[c]].length)));
       const line = r => r.map((v, c) => v + ' '.repeat(w[c] - [...v].length)).join(' | ').trimEnd();
       const sep = w.map(x => '-'.repeat(x)).join('-|-');
-      out.push('```' + [line(rows[0]), sep, ...rows.slice(1).map(line)].join('\\n') + '```');
+      if (sep.length <= PHONE_WIDTH) {{
+        out.push('```' + [line(rows[0]), sep, ...rows.slice(1).map(line)].join('\\n') + '```');
+        continue;
+      }}
+      const [head, ...body] = rows;
+      for (const r of body) {{
+        const vals = r.slice(1).map((v, i) => v && `\\n• ${{head[i + 1] ? '*' + head[i + 1] + ':* ' : ''}}${{v}}`).join('');
+        out.push(vals ? `*${{r[0] || head[0]}}*` + vals : r[0]);  // a row with no values is plain text
+      }}
     }} else if (tag === 'PRE') {{
       const t = el.textContent.replace(/\\s+$/, '');
       out.push(el.querySelector('code') ? '```' + t + '```' : t);
