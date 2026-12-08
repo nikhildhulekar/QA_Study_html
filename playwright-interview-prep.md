@@ -1,4 +1,4 @@
-# Playwright Interview Prep — bank onboarding web automation
+# Playwright Interview Questions — bank onboarding web automation
 
 ## Your pitch and key numbers
 

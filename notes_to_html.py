@@ -111,7 +111,9 @@ def main():
     folder, out, extras = sys.argv[1], sys.argv[2], sys.argv[3:]
     sections = []
     for md in extras:  # already-formatted markdown notes go first
-        sections += parse_markdown(open(md, encoding="utf-8").read())[1]
+        title, md_sections = parse_markdown(open(md, encoding="utf-8").read())
+        group = title.split(" — ")[0]  # one sidebar entry per markdown file, its sections nested
+        sections += [dict(s, group=group) for s in md_sections]
     files = sorted(f for f in os.listdir(folder)
                    if os.path.isfile(os.path.join(folder, f)) and not f.startswith(".") and f != "README.md")
     files.sort(key=lambda f: f != "All in One")  # the big file first

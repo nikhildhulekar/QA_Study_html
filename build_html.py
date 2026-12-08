@@ -34,7 +34,12 @@ def render_page(title, sections):
     toc, parts = [], []
     for i, s in enumerate(sections):
         sid = f"s{i}"
-        toc.append(f'<a href="#{sid}">{html.escape(s["title"])}</a>')
+        link = f'<a href="#{sid}">{html.escape(s["title"])}</a>'
+        group = s.get("group")
+        if group and toc and isinstance(toc[-1], list) and toc[-1][0] == group:
+            toc[-1][1].append(link)  # same group as the previous section: nest it
+        else:
+            toc.append([group, [link]] if group else link)
         cards = "".join(f'<article class="card"><button class="copy" type="button" aria-label="Copy answer">Copy</button>'
                         f'<div class="body">{"".join(c)}</div><span class="sec">{html.escape(s["title"])}</span></article>' for c in s["items"])
         parts.append(f'<section id="{sid}"><h2>{html.escape(s["title"])}</h2>{cards}</section>')
@@ -63,12 +68,22 @@ nav a {{ flex:none; font-size:.85rem; padding:4px 10px; border:1px solid var(--l
 main {{ max-width:900px; margin:0 auto; padding:16px; }}
 section {{ scroll-margin-top:140px; }}
 nav a.active {{ border-color:var(--accent); color:var(--accent); font-weight:600; }}
+.grp {{ flex:none; }}
+.grp summary {{ cursor:pointer; font-size:.85rem; font-weight:600; padding:4px 10px; border:1px solid var(--line); border-radius:999px; list-style:none; white-space:nowrap; }}
+.grp summary::-webkit-details-marker {{ display:none; }}
+.grp summary::before {{ content:'▸ '; }}
+.grp[open] summary::before {{ content:'▾ '; }}
+.grp[open] {{ display:flex; gap:6px; align-items:center; }}
+.grp > div {{ display:flex; gap:6px; }}
 /* Wide screens: section list becomes a sidebar on the left */
 @media (min-width: 900px) {{
   nav {{ position:fixed; left:0; top:var(--hh, 120px); bottom:0; width:260px; flex-direction:column; gap:2px;
         overflow-y:auto; padding:12px 8px; border-right:1px solid var(--line); background:var(--bg); }}
   nav a {{ flex:none; border:none; border-left:3px solid transparent; border-radius:0; padding:6px 10px; line-height:1.35; }}
   nav a.active {{ border-left-color:var(--accent); background:var(--card); }}
+  .grp, .grp[open] {{ display:block; }}
+  .grp summary {{ border:none; border-radius:0; padding:8px 10px; white-space:normal; }}
+  .grp > div {{ display:flex; flex-direction:column; gap:2px; padding-left:12px; }}
   main {{ margin-left:260px; }}
   section {{ scroll-margin-top:calc(var(--hh, 120px) + 8px); }}
 }}
@@ -106,7 +121,7 @@ mark {{ background:var(--mark); color:inherit; border-radius:2px; }}
     <input id="q" type="search" placeholder="Search all notes… (Enter = copy top answer)" autocomplete="off" aria-label="Search">
     <span id="count" aria-live="polite"></span>
   </div>
-  <nav>{"".join(toc)}</nav>
+  <nav>{"".join(t if isinstance(t, str) else f'<details class="grp"><summary>{html.escape(t[0])}</summary><div>{"".join(t[1])}</div></details>' for t in toc)}</nav>
 </header>
 <main>
 <p id="note"></p>
@@ -221,6 +236,8 @@ const links = [...document.querySelectorAll('nav a')];
 const spy = new IntersectionObserver(entries => {{
   for (const e of entries) if (e.isIntersecting) {{
     links.forEach(l => l.classList.toggle('active', l.getAttribute('href') === '#' + e.target.id));
+    const g = document.querySelector('nav a.active')?.closest('details');
+    if (g && !g.open) g.open = true;  // reading a grouped section opens its group
     document.querySelector('nav a.active')?.scrollIntoView({{ block: 'nearest' }});
   }}
 }}, {{ rootMargin: '-30% 0px -65% 0px' }});
