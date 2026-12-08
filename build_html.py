@@ -67,9 +67,12 @@ body {{ margin:0; font:16px/1.6 system-ui,-apple-system,Segoe UI,Roboto,sans-ser
 header {{ position:sticky; top:0; z-index:2; background:var(--bg); border-bottom:1px solid var(--line); padding:12px 16px; }}
 h1 {{ font-size:1.25rem; margin:0 0 8px; }}
 .search {{ display:flex; gap:8px; align-items:center; }}
-#q {{ flex:1; font-size:16px; padding:10px 12px; border:1px solid var(--line); border-radius:8px; background:var(--card); color:var(--fg); }}
+#q {{ flex:1; min-width:0; font-size:16px; padding:10px 12px; border:1px solid var(--line); border-radius:8px; background:var(--card); color:var(--fg); }}
 #q:focus {{ outline:2px solid var(--accent); border-color:transparent; }}
 #count {{ color:var(--muted); font-size:.9rem; white-space:nowrap; }}
+#clear {{ font-size:.9rem; font-weight:600; padding:9px 12px; border:1px solid var(--accent); border-radius:8px; background:var(--accent); color:#fff; cursor:pointer; white-space:nowrap; }}
+#clear[hidden] {{ display:none; }}
+#q::-webkit-search-cancel-button {{ display:none; }}
 nav {{ display:flex; gap:6px; overflow-x:auto; padding-top:8px; }}
 nav a {{ flex:none; font-size:.85rem; padding:4px 10px; border:1px solid var(--line); border-radius:999px; color:var(--fg); text-decoration:none; }}
 main {{ max-width:900px; margin:0 auto; padding:16px; }}
@@ -87,10 +90,10 @@ nav a.active {{ border-color:var(--accent); color:var(--accent); font-weight:600
 }}
 h2 {{ font-size:1.15rem; margin:28px 0 12px; color:var(--accent); }}
 .card {{ position:relative; background:var(--card); border:1px solid var(--line); border-radius:10px; padding:4px 16px; margin-bottom:12px; }}
-.card .body {{ padding-right:96px; }}
-.edit {{ position:absolute; z-index:1; top:10px; right:70px; font-size:.8rem; padding:3px 8px; border:1px solid var(--line); border-radius:6px; background:var(--bg); cursor:pointer; }}
+.card .body {{ padding-right:116px; }}
+.edit {{ position:absolute; z-index:1; top:10px; right:94px; font-size:.8rem; padding:3px 8px; border:1px solid var(--line); border-radius:6px; background:var(--bg); cursor:pointer; }}
 .edit:hover {{ border-color:var(--accent); }}
-.copy {{ position:absolute; z-index:1; top:10px; right:10px; font-size:.8rem; padding:4px 10px; border:1px solid var(--line); border-radius:6px; background:var(--bg); color:var(--fg); cursor:pointer; }}
+.copy {{ position:absolute; z-index:1; top:10px; right:10px; min-width:70px; text-align:center; font-size:.8rem; padding:4px 10px; border:1px solid var(--line); border-radius:6px; background:var(--bg); color:var(--fg); cursor:pointer; }}
 .copy:hover {{ border-color:var(--accent); color:var(--accent); }}
 .body > p:first-child > strong:first-child {{ display:block; font-size:1.02rem; margin-bottom:4px; }}
 table {{ border-collapse:collapse; margin:8px 0; font-size:.92rem; display:block; overflow-x:auto; max-width:100%; }}
@@ -119,6 +122,7 @@ mark {{ background:var(--mark); color:inherit; border-radius:2px; }}
   <h1>{html.escape(title)}</h1>
   <div class="search">
     <input id="q" type="search" placeholder="Search all notes… (Enter = copy top answer)" autocomplete="off" aria-label="Search">
+    <button id="clear" type="button" hidden>✕ Clear</button>
     <span id="count" aria-live="polite"></span>
   </div>
   <nav>{"".join(toc)}</nav>
@@ -131,6 +135,7 @@ mark {{ background:var(--mark); color:inherit; border-radius:2px; }}
 </main>
 <script>
 const q = document.getElementById('q');
+const clearBtn = document.getElementById('clear');
 const count = document.getElementById('count');
 const empty = document.getElementById('empty');
 const cards = [...document.querySelectorAll('.card .body')];
@@ -194,9 +199,14 @@ function run() {{
   const stop = new Set(['what','is','are','the','a','an','of','in','on','how','do','does','you','your','to','and','or','for','with','can','we','i','explain']);
   const words = phrase.split(' ').filter(Boolean);
   const terms = words.filter(w => !stop.has(w)).length ? words.filter(w => !stop.has(w)) : words;  // ignore filler words like "what is the"
-  cards.forEach((c, i) => {{ c.innerHTML = originals[i]; arts[i].classList.remove('open'); arts[i].querySelector('.snip')?.remove(); }});
-  if (!terms.length) {{
-    arts.forEach((a, i) => {{ a.classList.remove('hidden'); homes[i].after(a); }});
+  // Only the cards the last search showed were changed: put just those back (fast, even per keystroke).
+  for (const i of touched) {{
+    cards[i].innerHTML = originals[i]; homes[i].after(arts[i]);
+    arts[i].classList.remove('open'); arts[i].querySelector('.snip')?.remove();
+  }}
+  touched = [];
+  clearBtn.hidden = !q.value;
+  if (phrase.length < 2) {{  // 0-1 letters: show everything (one letter matches almost every answer anyway)
     sections.forEach(s => s.classList.remove('hidden'));
     results.classList.add('hidden'); note.textContent = '';
     count.textContent = `${{cards.length}} answers`; empty.classList.add('hidden');
@@ -218,12 +228,12 @@ function run() {{
   sections.forEach(s => s.classList.add('hidden'));
   results.classList.remove('hidden');
   const re2 = new RegExp(terms.map(t => t.replace(/[.*+?^${{}}()|[\\]\\\\]/g, '\\\\$&')).join('|'), 'gi');
-  for (const i of hits) {{
-    highlight(cards[i], re2); arts[i].classList.remove('hidden'); results.append(arts[i]);
+  touched = hits.slice(0, MAX_RESULTS);  // the best matches are enough; drawing hundreds makes typing lag
+  for (const i of touched) {{
+    highlight(cards[i], re2); results.append(arts[i]);
     if (!terms.every(t => titles[i].includes(t))) arts[i].querySelector('.sec').before(snippet(i, terms, re2));
   }}
-  arts.forEach((a, i) => {{ if (a.parentElement !== results || !hits.includes(i)) {{ a.classList.add('hidden'); homes[i].after(a); }} }});
-  count.textContent = `${{hits.length}} found`;
+  count.textContent = hits.length > MAX_RESULTS ? `${{hits.length}} found · top ${{MAX_RESULTS}}` : `${{hits.length}} found`;
   empty.classList.toggle('hidden', hits.length > 0);
   window.scrollTo(0, 0);
 }}
@@ -241,7 +251,8 @@ const spy = new IntersectionObserver(entries => {{
 }}, {{ rootMargin: '-30% 0px -65% 0px' }});
 sections.forEach(s => spy.observe(s));
 
-let timer;
+let timer, touched = [];
+const MAX_RESULTS = 40;
 document.addEventListener('copy', e => {{  // selecting text by hand and copying gives the same WhatsApp format
   const sel = getSelection();
   if (!sel.rangeCount || sel.isCollapsed || !sel.anchorNode?.parentElement?.closest('.body')) return;
@@ -253,7 +264,11 @@ document.addEventListener('copy', e => {{  // selecting text by hand and copying
   e.preventDefault();
 }});
 
-q.addEventListener('input', () => {{ clearTimeout(timer); timer = setTimeout(run, 120); }});
+q.addEventListener('input', () => {{ clearTimeout(timer); timer = setTimeout(run, q.value ? 60 : 0); }});  // clearing is instant
+const clearSearch = () => {{ clearTimeout(timer); q.value = ''; run(); }};
+clearBtn.addEventListener('click', () => {{ clearSearch(); q.focus(); }});
+// Tapping a section while searching: drop the search first, so the section is there to jump to
+document.querySelector('nav').addEventListener('click', e => {{ if (e.target.closest('a') && q.value) clearSearch(); }});
 q.addEventListener('keydown', e => {{  // Enter copies the top result
   if (e.key === 'Enter') {{ const b = results.querySelector('.card:not(.hidden) .copy'); if (b) {{ b.click(); count.textContent = 'Top answer copied ✓'; }} }}
 }});
