@@ -77,6 +77,7 @@ nav {{ display:flex; gap:6px; overflow-x:auto; padding-top:8px; }}
 nav a {{ flex:none; font-size:.85rem; padding:4px 10px; border:1px solid var(--line); border-radius:999px; color:var(--fg); text-decoration:none; }}
 main {{ max-width:900px; margin:0 auto; padding:16px; }}
 section {{ scroll-margin-top:140px; }}
+hr.alt {{ border:none; border-top:1px dashed var(--line); margin:14px 0; }}
 h3.sub {{ font-size:1rem; margin:22px 0 10px; color:var(--muted); }}
 nav a.active {{ border-color:var(--accent); color:var(--accent); font-weight:600; }}
 /* Wide screens: section list becomes a sidebar on the left */

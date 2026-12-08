@@ -113,6 +113,35 @@ def parse_text(name, text, src=None):
     return [s for s in sections if s["items"]]
 
 
+def drop_repeats(sections):
+    """Keep each answer once: drop a card whose text is the same as, or contained in, an earlier card.
+    Two different answers to the same question are merged into the first card, so nothing is lost."""
+    kept, seen, out, by_title = [], set(), [], {}
+    for sec in sections:
+        items = []
+        for c in sec["items"]:
+            if isinstance(c, str):  # sub-heading
+                items.append(c)
+                continue
+            t = re.sub(r"\W+", "", BeautifulSoup("".join(c), "html.parser").get_text().lower())
+            if t in seen or (len(t) > 40 and any(t in k for k in kept)):
+                continue
+            seen.add(t)
+            kept.append(t)
+            q = BeautifulSoup(c[0], "html.parser").strong
+            q = re.sub(r"\W+", " ", q.get_text().lower()).strip() if q else ""
+            if len(q.split()) >= 2 and q in by_title:  # same question asked again: add this version to the first card
+                rest = re.sub(r"^\s*<p><strong>.*?</strong></p>", "", "".join(c), count=1, flags=re.S)
+                by_title[q].append('<hr class="alt">' + rest)
+                continue
+            if len(q.split()) >= 2:
+                by_title[q] = c
+            items.append(c)
+        if any(not isinstance(c, str) for c in items):
+            out.append({**sec, "items": items})
+    return out
+
+
 def main():
     folder, out, extras = sys.argv[1], sys.argv[2], sys.argv[3:]
     sections = []
@@ -138,6 +167,7 @@ def main():
         if text.strip():
             sections += parse_text(os.path.splitext(f)[0] if f.endswith((".txt", ".doc")) else f, text,
                                    src=f"{folder.rstrip('/')}/{f}")
+    sections = drop_repeats(sections)
     open(out, "w", encoding="utf-8").write(render_page("Interview Notes", sections, EDIT_URL))
     print(f"{len(sections)} sections, {sum(len(s['items']) for s in sections)} cards")
 
