@@ -2,7 +2,7 @@
 
 One searchable page of QA automation interview notes: Playwright, Selenium, API / REST Assured, Java, SQL, Git, TestNG, Cucumber, Appium, Jenkins, JMeter and more.
 
-**Open `index.html` in a browser** (or turn on GitHub Pages: Settings → Pages → Branch `main` / root).
+**Open `interview-notes.html` in a browser** (or with GitHub Pages on: `https://nikhildhulekar.github.io/QA_Study_html/interview-notes.html`).
 
 ## How to use
 
@@ -16,7 +16,7 @@ One searchable page of QA automation interview notes: Playwright, Selenium, API 
 Needs Python 3 with `pip install markdown beautifulsoup4`.
 
 ```bash
-python3 notes_to_html.py <notes-folder> index.html playwright-interview-prep.md
+python3 notes_to_html.py <notes-folder> interview-notes.html playwright-interview-prep.md
 ```
 
 - `notes_to_html.py`: turns plain-text notes into cards. A `*** Title ***` banner or a `---->>> question` line starts a card. Tab-aligned or `| pipe |` tables become real tables.
