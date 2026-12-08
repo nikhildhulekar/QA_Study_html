@@ -4,6 +4,11 @@ import sys
 import markdown
 from bs4 import BeautifulSoup
 
+class Card(list):
+    """One answer: a list of HTML parts, plus the source file and line it came from (for the edit link)."""
+    src = line = None
+
+
 def parse_markdown(md):
     """Markdown -> (title, sections). A card starts at each paragraph that opens with bold text."""
     soup = BeautifulSoup(markdown.markdown(md, extensions=["tables", "fenced_code"]), "html.parser")
@@ -19,24 +24,31 @@ def parse_markdown(md):
             continue
         first = next((c for c in el.children if str(c).strip()), None) if el.name == "p" else None
         if first is not None and getattr(first, "name", None) == "strong":
-            card = []
+            card = Card()
             current["items"].append(card)
         if card is None:  # intro text before the first question
-            card = []
+            card = Card()
             current["items"].append(card)
         card.append(str(el))
     assert sections and all(s["items"] for s in sections), "parse failed"
     return title, sections
 
 
-def render_page(title, sections):
+def render_page(title, sections, edit_url=None):
     """sections: [{"title": str, "items": [[html, ...], ...]}] -> one searchable HTML page."""
     toc, parts = [], []
     for i, s in enumerate(sections):
         sid = f"s{i}"
         toc.append(f'<a href="#{sid}">{html.escape(s["title"])}</a>')
-        cards = "".join(c if isinstance(c, str) else f'<article class="card"><button class="copy" type="button" aria-label="Copy answer">Copy</button>'
-                        f'<div class="body">{"".join(c)}</div><span class="sec">{html.escape(s["title"])}</span></article>' for c in s["items"])
+        def card(c):
+            edit = ""
+            if edit_url and getattr(c, "src", None):
+                where = f'{c.src}#L{c.line}' if c.line else c.src
+                edit = (f'<button class="edit" type="button" aria-label="Edit answer" title="Edit on GitHub" '
+                        f'data-url="{html.escape(edit_url + c.src)}" data-where="{html.escape(where)}">✏️</button>')
+            return (f'<article class="card">{edit}<button class="copy" type="button" aria-label="Copy answer">Copy</button>'
+                    f'<div class="body">{"".join(c)}</div><span class="sec">{html.escape(s["title"])}</span></article>')
+        cards = "".join(c if isinstance(c, str) else card(c) for c in s["items"])
         parts.append(f'<section id="{sid}"><h2>{html.escape(s["title"])}</h2>{cards}</section>')
 
     return f"""<!DOCTYPE html>
@@ -75,7 +87,9 @@ nav a.active {{ border-color:var(--accent); color:var(--accent); font-weight:600
 }}
 h2 {{ font-size:1.15rem; margin:28px 0 12px; color:var(--accent); }}
 .card {{ position:relative; background:var(--card); border:1px solid var(--line); border-radius:10px; padding:4px 16px; margin-bottom:12px; }}
-.card .body {{ padding-right:56px; }}
+.card .body {{ padding-right:96px; }}
+.edit {{ position:absolute; z-index:1; top:10px; right:70px; font-size:.8rem; padding:3px 8px; border:1px solid var(--line); border-radius:6px; background:var(--bg); cursor:pointer; }}
+.edit:hover {{ border-color:var(--accent); }}
 .copy {{ position:absolute; z-index:1; top:10px; right:10px; font-size:.8rem; padding:4px 10px; border:1px solid var(--line); border-radius:6px; background:var(--bg); color:var(--fg); cursor:pointer; }}
 .copy:hover {{ border-color:var(--accent); color:var(--accent); }}
 .body > p:first-child > strong:first-child {{ display:block; font-size:1.02rem; margin-bottom:4px; }}
@@ -304,6 +318,15 @@ main.addEventListener('pointerdown', e => {{
   copyCard(btn);
 }});
 main.addEventListener('click', e => {{
+  const edit = e.target.closest('.edit');
+  if (edit) {{
+    const title = (edit.parentElement.querySelector('.body strong')?.textContent || '').trim();
+    navigator.clipboard?.writeText(title).catch(() => {{}});  // so it can be found with Ctrl+F in GitHub's editor
+    if (!confirm(`Edit this answer?\\n\\n"${{title.slice(0, 120)}}"\\n\\nFile: ${{edit.dataset.where}}`)) return;
+    if (!confirm('Open GitHub to change it?\\n\\nThe question is copied: press Ctrl+F (Cmd+F) in the editor and paste it to jump to the answer. Then edit and press "Commit changes".')) return;
+    window.open(edit.dataset.url, '_blank');
+    return;
+  }}
   const btn = e.target.closest('.copy');
   if (btn) {{
     if (btn.dataset.pressed) delete btn.dataset.pressed;  // already copied on press

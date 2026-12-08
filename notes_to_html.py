@@ -5,10 +5,13 @@ Usage: python3 notes_to_html.py <notes-folder> <out.html> [extra.md ...]
 - A card starts at a star banner title (*** Waits ***) or an arrow question (---->>> What is ...?).
 """
 import html
+from bs4 import BeautifulSoup
 import os
 import re
 import sys
-from build_html import parse_markdown, render_page
+from build_html import Card, parse_markdown, render_page
+
+EDIT_URL = "https://github.com/nikhildhulekar/QA_Study_html/edit/main/"
 
 BANNER = re.compile(r"^\s*\*{3,}\s*(.*?)\s*\*{3,}\s*$")
 ARROW = re.compile(r"^\s*-{2,}\s*>{2,}\s*(.*)$")
@@ -73,25 +76,27 @@ def text_to_html(content):
     return "".join(html_parts)
 
 
-def parse_text(name, text):
+def parse_text(name, text, src=None):
     text = CONFLICT.sub("", text.replace("\r\n", "\n").replace("\r", "\n"))
     sections = [{"title": name, "items": []}]
-    head, body = None, []
+    head, body, start = None, [], 1
 
     def flush():
         if head is None and not "".join(body).strip():
             return
         heading = f"<p><strong>{html.escape(head)}</strong></p>" if head else ""
         content = "\n".join(body).strip("\n")
-        sections[-1]["items"].append([heading + text_to_html(content)])
+        card = Card([heading + text_to_html(content)])
+        card.src, card.line = src, start
+        sections[-1]["items"].append(card)
 
-    for line in text.split("\n"):
+    for n, line in enumerate(text.split("\n"), 1):
         b, a = BANNER.match(line), ARROW.match(line)
         if b and not b.group(1).strip("* \t"):
             continue  # a plain line of stars is just a divider
         if b or (a and a.group(1).strip()):
             flush()
-            head, body = (b or a).group(1).strip("* \t"), []
+            head, body, start = (b or a).group(1).strip("* \t"), [], n
             if b and TOPIC.match(head):
                 sections.append({"title": f"{name} · {head}", "items": []})
                 head = None
@@ -99,6 +104,7 @@ def parse_text(name, text):
         # 3+ blank lines mark a new topic inside a long note: start a new card, titled by its first line
         if line.strip() and len(body) >= 3 and not "".join(body[-3:]).strip() and "".join(body).strip():
             flush()
+            start = n
             short = len(line.strip()) <= 100 and not CODE.search(line) and not is_table_row(line)
             head, body = (line.strip(), []) if short else (None, [line])
             continue
@@ -112,9 +118,16 @@ def main():
     sections = []
     for md in extras:  # already-formatted markdown notes go first
         # A markdown file becomes ONE section; its own ## headings become sub-headings inside it.
-        title, md_sections = parse_markdown(open(md, encoding="utf-8").read())
+        md_text = open(md, encoding="utf-8").read()
+        title, md_sections = parse_markdown(md_text)
+        md_lines = md_text.split("\n")
         items = []
         for s in md_sections:
+            for c in s["items"]:  # find the line where each answer's bold question starts
+                q = BeautifulSoup(c[0], "html.parser").strong
+                q = q.get_text()[:40] if q else None
+                c.src = md
+                c.line = next((i for i, l in enumerate(md_lines, 1) if q and q in l.replace("\\", "")), None)
             items += [f'<h3 class="sub">{html.escape(s["title"])}</h3>'] + s["items"]
         sections.append({"title": title.split(" — ")[0], "items": items})
     files = sorted(f for f in os.listdir(folder)
@@ -123,8 +136,9 @@ def main():
     for f in files:
         text = open(os.path.join(folder, f), encoding="utf-8", errors="replace").read()
         if text.strip():
-            sections += parse_text(os.path.splitext(f)[0] if f.endswith((".txt", ".doc")) else f, text)
-    open(out, "w", encoding="utf-8").write(render_page("Interview Notes", sections))
+            sections += parse_text(os.path.splitext(f)[0] if f.endswith((".txt", ".doc")) else f, text,
+                                   src=f"{folder.rstrip('/')}/{f}")
+    open(out, "w", encoding="utf-8").write(render_page("Interview Notes", sections, EDIT_URL))
     print(f"{len(sections)} sections, {sum(len(s['items']) for s in sections)} cards")
 
 
