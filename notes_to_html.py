@@ -161,7 +161,7 @@ def main():
         sections.append({"title": title.split(" — ")[0], "items": items})
     files = sorted(f for f in os.listdir(folder)
                    if os.path.isfile(os.path.join(folder, f)) and not f.startswith(".") and f != "README.md")
-    files.sort(key=lambda f: f != "All in One")  # the big file first
+    files.sort(key=lambda f: f == "All in One")  # topic files first, so repeats keep their own section; "All in One" keeps only what is unique to it
     for f in files:
         text = open(os.path.join(folder, f), encoding="utf-8", errors="replace").read()
         if text.strip():
