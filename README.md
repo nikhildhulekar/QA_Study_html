@@ -16,6 +16,7 @@ One searchable page of QA automation interview notes: Playwright, Selenium, API 
 1. On GitHub, open the file and click the pencil icon:
    - Playwright answers: `playwright-interview-prep.md`
    - Architecture deep dive: `playwright-architecture.md`
+   - Playwright 1.66 release notes: `playwright-1-66.md`
    - JD-based answers (CI/CD, API, SQL, Git, BFSI, resume): `jd-interview-prep.md`
    - All other notes: the files in `notes/`
 2. Change the text and click **Commit changes**.
@@ -26,7 +27,7 @@ Note format: a `*** Title ***` line or a `---->>> question` line starts a new an
 Rebuild (Python 3 + `pip install markdown beautifulsoup4`):
 
 ```bash
-python3 notes_to_html.py notes interview-notes.html playwright-interview-prep.md playwright-architecture.md jd-interview-prep.md
+python3 notes_to_html.py notes interview-notes.html playwright-interview-prep.md playwright-architecture.md playwright-1-66.md jd-interview-prep.md
 ```
 
 ## Credits
